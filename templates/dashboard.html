@@ -1,0 +1,737 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Airline Dynamic Pricing Engine{% endblock %}
+
+{% block content %}
+<!-- Navigation -->
+<nav class="bg-white border-b border-[#D4A574]/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <div class="text-2xl font-serif font-semibold text-black">AirPricing</div>
+            <div class="flex items-center space-x-4">
+                <span class="text-gray-700 text-sm">{{ user_name }}</span>
+                <a href="{{ url_for('logout') }}" class="px-4 py-2 text-gray-700 hover:text-[#D4A574] transition text-sm">Logout</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Dashboard Content -->
+<div class="min-h-screen bg-[#FAF9F6] py-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-6 p-4 {% if category == 'error' %}bg-red-50 border border-red-200 text-red-700{% else %}bg-green-50 border border-green-200 text-green-700{% endif %} rounded-lg">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- Welcome Section -->
+        <div class="bg-white rounded-lg shadow-lg p-10 mb-8 border border-[#D4A574]/20">
+            <h1 class="text-5xl font-serif font-semibold text-black mb-4">Welcome, {{ user_name }}!</h1>
+            <p class="text-xl text-gray-700 font-light">Your dynamic pricing dashboard is ready to help optimize your airline's revenue.</p>
+        </div>
+        
+
+        
+        <!-- Flight Details Form -->
+        <div class="bg-white rounded-lg shadow-lg p-8 border border-[#D4A574]/20 mb-8">
+            
+            <form id="flightForm" class="space-y-6">
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="from" class="block text-sm font-medium text-gray-700 mb-2">From</label>
+                        <input type="text" id="from" name="from" required
+                               placeholder="e.g., Bengaluru (BLR)"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4A574] focus:border-transparent outline-none">
+                    </div>
+                    
+                    <div>
+                        <label for="to" class="block text-sm font-medium text-gray-700 mb-2">To</label>
+                        <input type="text" id="to" name="to" required
+                               placeholder="e.g., Mumbai (BOM)"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4A574] focus:border-transparent outline-none">
+                    </div>
+                </div>
+                
+                <div>
+                    <label for="departure_date" class="block text-sm font-medium text-gray-700 mb-2">Date of Departure</label>
+                    <input type="date" id="departure_date" name="departure_date" required
+                           class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4A574] focus:border-transparent outline-none">
+                </div>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div>
+                        <label for="base_price" class="block text-sm font-medium text-gray-700 mb-2">Base Price</label>
+                        <input type="number" id="base_price" name="base_price" required
+                               placeholder="e.g., 4500"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4A574] focus:border-transparent outline-none">
+                    </div>
+                
+                    <div>
+                        <label for="competitor_price" class="block text-sm font-medium text-gray-700 mb-2">Competitor Price</label>
+                        <input type="number" id="competitor_price" name="competitor_price" required
+                               placeholder="e.g., 5200"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#D4A574] focus:border-transparent outline-none">
+                    </div>
+                </div>
+                
+                
+                <button type="submit" 
+                        class="w-full md:w-auto px-8 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition font-semibold">
+                    Get Flight Information
+                </button>
+            </form>
+        </div>
+        
+        <!-- Flight Information Display -->
+        <div id="flightInfo" class="hidden bg-white rounded-lg shadow-lg p-8 border border-[#D4A574]/20 mb-8">
+            <h2 class="text-3xl font-serif font-semibold text-black mb-6">Flight Information</h2>
+            
+            <div class="grid md:grid-cols-3 gap-6">
+                <!-- Days Left -->
+                <div class="bg-[#FAF9F6] rounded-lg p-6 border border-[#D4A574]/20">
+                    <div class="text-sm text-gray-600 mb-2">Days Until Departure</div>
+                    <div id="daysLeft" class="text-4xl font-serif font-semibold text-[#D4A574]">-</div>
+                </div>
+                
+                <!-- Weather -->
+                <div class="bg-[#FAF9F6] rounded-lg p-6 border border-[#D4A574]/20">
+                    <div class="text-sm text-gray-600 mb-2">Weather Forecast</div>
+                    <div id="weatherInfo" class="text-lg text-gray-800">-</div>
+                    <div id="weatherDetails" class="text-sm text-gray-600 mt-2"></div>
+                </div>
+                
+                <!-- Festival -->
+                <div class="bg-[#FAF9F6] rounded-lg p-6 border border-[#D4A574]/20">
+                    <div class="text-sm text-gray-600 mb-2">Festival Alert</div>
+                    <div id="festivalInfo" class="text-lg text-gray-800">-</div>
+                </div>
+            </div>
+            
+            <!-- Route Summary -->
+            <div class="mt-6 pt-6 border-t border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-600">Route</div>
+                        <div id="routeInfo" class="text-xl font-semibold text-black mt-1">-</div>
+                    </div>
+                    <div>
+                        <div class="text-sm text-gray-600">Departure Date</div>
+                        <div id="dateInfo" class="text-xl font-semibold text-black mt-1">-</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+      
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // -----------------------------
+    // FULL JS: festival, autocomplete, submit, calc, UI
+    // Paste this entire <script> block replacing your current script
+    // Screenshot reference (local): /mnt/data/Screenshot 2025-11-24 at 11.06.59 AM.png
+    // -----------------------------
+    
+    // -----------------------------
+    // CONFIG & HELPERS (TOP)
+    // -----------------------------
+    
+    const STORAGE_KEYS = {
+        features: 'pricingPayload',
+        results: 'pricingResults'
+    };
+    
+    // valid routes (kept for reference/route-based logic)
+    const validRoutes = {{ supported_routes | tojson }};
+    
+    // festival windows (month, day)
+    const festivalWindows = {
+        "republic_day":      [[1, 20],  [1, 28]],
+        "pongal":            [[1, 10],  [1, 17]],
+        "holi":              [[3, 15],  [3, 25]],
+        "ugadi_gudi_padwa":  [[3, 25],  [4, 10]],
+        "eid":               [[4, 10],  [4, 20]],
+        "summer_vac":        [[5, 1],   [6, 15]],
+        "independence_day":  [[8, 10],  [8, 20]],
+        "ganesh_chaturthi":  [[8, 20],  [9, 10]],
+        "durga_puja":        [[10, 1],  [10, 15]],
+        "diwali":            [[10, 15], [11, 10]],
+        "christmas":         [[12, 20], [12, 26]],
+        "new_year":          [[12, 28], [1, 3]]
+    };
+    
+    // city -> festivals (expanded for all metros)
+    const cityFestivalMap = {
+        "delhi":    ["republic_day","holi","eid","independence_day","diwali","new_year","christmas","summer_vac"],
+        "mumbai":   ["ganesh_chaturthi","eid","diwali","new_year","christmas","independence_day","summer_vac"],
+        "bengaluru":["ugadi_gudi_padwa","eid","diwali","new_year","christmas","summer_vac"],
+        "chennai":  ["pongal","eid","diwali","new_year","christmas","summer_vac"],
+        "kolkata":  ["durga_puja","eid","diwali","new_year","christmas","summer_vac"],
+        "hyderabad":["eid","ugadi_gudi_padwa","diwali","new_year","christmas","summer_vac"],
+        "pune":     ["ganesh_chaturthi","eid","diwali","new_year","christmas","summer_vac"],
+        "goa":      ["christmas","new_year","summer_vac","diwali"]
+    };
+    
+    // base festival intensity (by festival)
+    const festivalIntensity = {
+        // major high
+        "diwali": 0.90, "new_year": 0.90, "christmas": 0.90, "durga_puja": 0.90, "ganesh_chaturthi": 0.90,
+        // regional medium
+        "holi": 0.65, "pongal": 0.65, "eid": 0.65, "ugadi_gudi_padwa": 0.65, "independence_day": 0.65,
+        // seasonal lower
+        "summer_vac": 0.45, "republic_day": 0.45
+    };
+    
+    // route base congestion and city weather sensitivity (kept from previous realistic model)
+    const routeCongestionBase = {
+        "DEL-BOM": 0.52, "DEL-BLR": 0.46, "BOM-MAA": 0.44, "CCU-DEL": 0.40, "HYD-BOM": 0.43,
+        "BLR-CCU": 0.36, "DEL-GOA": 0.33, "GOA-MAA": 0.30, "BLR-HYD": 0.38, "DEL-PNQ": 0.32
+    };
+    const cityWeatherSensitivity = {
+        "mumbai": 0.9, "goa": 0.9,
+        "chennai": 0.7, "kolkata": 0.6,
+        "hyderabad": 0.5, "bengaluru": 0.4, "delhi": 0.3, "pune": 0.45
+    };
+    
+    // buffer days around festival window to consider "nearby"
+    const FESTIVAL_BUFFER_DAYS = 7; // you chose "use 7 days"
+    
+    // util: check if month/day within a window (no buffer)
+    function dateInRangeSimple(month, day, range) {
+        const [start, end] = range;
+        const [sm, sd] = start;
+        const [em, ed] = end;
+    
+        if (sm < em || (sm === em && sd <= ed)) {
+            if (month < sm || month > em) return false;
+            if (month === sm && day < sd) return false;
+            if (month === em && day > ed) return false;
+            return true;
+        }
+        // wrap-around (e.g., Dec -> Jan)
+        if (month > sm || month < em) return true;
+        if (month === sm && day >= sd) return true;
+        if (month === em && day <= ed) return true;
+        return false;
+    }
+    
+    // util: returns days difference (start - target) integer
+    function daysDiff(startDate, targetDate) {
+        const ms = 1000*60*60*24;
+        return Math.round((startDate - targetDate) / ms);
+    }
+    
+    // Expand window by buffer (returns true if target date is within extended window)
+    function dateInExtendedWindow(targetDate, rangeStart, rangeEnd, bufferDays) {
+        // build real start and end as Date objects in target year, but handle wrap years
+        const year = targetDate.getFullYear();
+        const s = new Date(year, rangeStart[0]-1, rangeStart[1]);
+        const e = new Date(year, rangeEnd[0]-1, rangeEnd[1]);
+    
+        // if window wraps to next year (start month > end month)
+        if (rangeStart[0] > rangeEnd[0] || (rangeStart[0] === rangeEnd[0] && rangeStart[1] > rangeEnd[1])) {
+            // if target is in January and start is in Dec, adjust start year
+            if (targetDate.getMonth()+1 <= rangeEnd[0]) {
+                s.setFullYear(year-1);
+            } else {
+                e.setFullYear(year+1);
+            }
+        }
+    
+        // expand
+        const sExt = new Date(s);
+        sExt.setDate(sExt.getDate() - bufferDays);
+        const eExt = new Date(e);
+        eExt.setDate(eExt.getDate() + bufferDays);
+    
+        return targetDate >= sExt && targetDate <= eExt;
+    }
+    
+    // -----------------------------
+    
+    function parseLocation(value) {
+        if (!value) return { city: '', code: '' };
+        const match = value.match(/^(.*?)\s*\((.*?)\)\s*$/);
+        if (match) {
+            return {
+                city: match[1].trim(),
+                code: match[2].trim().toUpperCase()
+            };
+        }
+        const trimmed = value.trim();
+        return {
+            city: trimmed,
+            code: trimmed.slice(0, 3).toUpperCase()
+        };
+    }
+    
+    function formatRouteDisplay(fromParsed, toParsed) {
+        return `${fromParsed.city || 'Unknown'} (${fromParsed.code || '---'}) → ${toParsed.city || 'Unknown'} (${toParsed.code || '---'})`;
+    }
+    
+    let lastComputedPayload = null;
+    
+    // -----------------------------
+    // TWO DETECTORS:
+    //  A) detectAnyFestivals -> returns ALL festivals (global) near date (for display)
+    //  B) detectCityFestivals -> returns city-specific festivals for route (for pricing intensity)
+    // -----------------------------
+    
+    function detectAnyFestivals(departureDate) {
+        const d = new Date(departureDate);
+        const found = [];
+    
+        for (const fname of Object.keys(festivalWindows)) {
+            const range = festivalWindows[fname];
+            if (dateInExtendedWindow(d, range[0], range[1], FESTIVAL_BUFFER_DAYS)) {
+                // compute days_away relative to start of festival window (start may be in prev/next year)
+                const year = d.getFullYear();
+                let start = new Date(year, range[0][0]-1, range[0][1]);
+                // handle wrap
+                if (range[0][0] > range[1][0]) {
+                    if (d.getMonth()+1 <= range[1][0]) start.setFullYear(year-1);
+                }
+                const diff = daysDiff(start, d);
+                found.push({ festival_name: fname, days_away: diff });
+            }
+        }
+    
+        // sort by absolute days_away ascending
+        found.sort((a,b) => Math.abs(a.days_away) - Math.abs(b.days_away));
+        return found;
+    }
+    
+    function detectCityFestivals(fromCity, toCity, departureDate) {
+        const d = new Date(departureDate);
+        const found = [];
+        const cities = [fromCity.toLowerCase(), toCity.toLowerCase()];
+    
+        for (const city of cities) {
+            const festList = cityFestivalMap[city];
+            if (!festList) continue;
+            for (const f of festList) {
+                const range = festivalWindows[f];
+                if (!range) continue;
+                if (dateInExtendedWindow(d, range[0], range[1], FESTIVAL_BUFFER_DAYS)) {
+                    // compute days_away
+                    const year = d.getFullYear();
+                    let start = new Date(year, range[0][0]-1, range[0][1]);
+                    if (range[0][0] > range[1][0]) {
+                        if (d.getMonth()+1 <= range[1][0]) start.setFullYear(year-1);
+                    }
+                    const diff = daysDiff(start, d);
+                    found.push({ festival_name: f, days_away: diff, city: city });
+                }
+            }
+        }
+    
+        // dedupe by festival_name, prefer smaller abs(days_away)
+        const byName = {};
+        for (const item of found) {
+            if (!byName[item.festival_name] || Math.abs(item.days_away) < Math.abs(byName[item.festival_name].days_away)) {
+                byName[item.festival_name] = item;
+            }
+        }
+    
+        return Object.values(byName).sort((a,b) => Math.abs(a.days_away) - Math.abs(b.days_away));
+    }
+    
+    // -----------------------------
+    // AUTOCOMPLETE (unchanged, kept after constants)
+    // -----------------------------
+    
+    const metroCities = [
+        { city: "Delhi", code: "DEL" },
+        { city: "Mumbai", code: "BOM" },
+        { city: "Bengaluru", code: "BLR" },
+        { city: "Chennai", code: "MAA" },
+        { city: "Kolkata", code: "CCU" },
+        { city: "Hyderabad", code: "HYD" }
+    ];
+    
+    function addCityAutocomplete(id) {
+        const input = document.getElementById(id);
+        if (!input) return;
+        const list = document.createElement("div");
+        list.className = "bg-white border border-gray-300 rounded-lg mt-1 hidden absolute z-50 max-h-48 overflow-y-auto";
+        list.style.width = "100%";
+        input.parentElement.style.position = "relative";
+        input.parentElement.appendChild(list);
+    
+        input.addEventListener("input", () => {
+            const value = input.value.toLowerCase();
+            list.innerHTML = "";
+            if (!value) return list.classList.add("hidden");
+    
+            const filtered = metroCities.filter(item =>
+                item.city.toLowerCase().includes(value) ||
+                item.code.toLowerCase().includes(value)
+            );
+    
+            if (!filtered.length) return list.classList.add("hidden");
+    
+            filtered.forEach(item => {
+                const option = document.createElement("div");
+                option.className = "px-4 py-2 cursor-pointer hover:bg-gray-100";
+                option.textContent = `${item.city} (${item.code})`;
+                option.onclick = () => {
+                    input.value = `${item.city} (${item.code})`;
+                    list.classList.add("hidden");
+                };
+                list.appendChild(option);
+            });
+    
+            list.classList.remove("hidden");
+        });
+    
+        document.addEventListener("click", (e) => {
+            if (!input.parentElement.contains(e.target)) list.classList.add("hidden");
+        });
+    }
+    
+    addCityAutocomplete("from");
+    addCityAutocomplete("to");
+    
+    // -----------------------------
+    // DATE MIN & FORM SUBMIT (include price fields in payload)
+    // -----------------------------
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const dateEl = document.getElementById('departure_date');
+        if (dateEl) dateEl.setAttribute('min', todayStr);
+    });
+    
+    document.getElementById('flightForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = {
+            from: document.getElementById('from').value,
+            to: document.getElementById('to').value,
+            departure_date: document.getElementById('departure_date').value,
+            base_price: document.getElementById('base_price').value,
+            competitor_price: document.getElementById('competitor_price').value
+        };
+    
+        // UI loading
+        const submitBtn = this.querySelector('button[type="submit"]');
+        const origTxt = submitBtn.textContent;
+        submitBtn.textContent = 'Loading...';
+        submitBtn.disabled = true;
+    
+        try {
+            const response = await fetch('/api/flight-info', {
+                method: 'POST',
+                headers: {'Content-Type':'application/json'},
+                body: JSON.stringify(formData)
+            });
+            const data = await response.json();
+            if (response.ok) {
+                displayFlightInfo(formData, data);
+            } else {
+                alert('Error: ' + (data.error || 'Failed to fetch flight information'));
+            }
+        } catch (err) {
+            alert('Network error: ' + err.message);
+        } finally {
+            submitBtn.textContent = origTxt;
+            submitBtn.disabled = false;
+        }
+    });
+    
+    // -----------------------------
+    // displayFlightInfo() — computes features, shows festivals (all), and applies intensities
+    // -----------------------------
+    function displayFlightInfo(formData, data) {
+        const flightInfoDiv = document.getElementById('flightInfo');
+        flightInfoDiv.classList.remove('hidden');
+    
+        // Basic route/date/days
+        document.getElementById('daysLeft').textContent = data.days_left >= 0 ? data.days_left : 'Past Date';
+        const fromParsed = parseLocation(formData.from);
+        const toParsed = parseLocation(formData.to);
+        const routeDisplay = formatRouteDisplay(fromParsed, toParsed);
+        document.getElementById('routeInfo').textContent = routeDisplay;
+        const date = new Date(formData.departure_date);
+        document.getElementById('dateInfo').textContent = date.toLocaleDateString('en-US', { weekday: 'long', year:'numeric', month:'long', day:'numeric' });
+    
+        // WEATHER display
+        const weatherDiv = document.getElementById('weatherInfo');
+        const weatherDetails = document.getElementById('weatherDetails');
+        if (data.weather && data.weather.available) {
+            weatherDiv.innerHTML = `
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl">${data.weather.temperature}°C</span>
+                    ${data.weather.icon ? `<img src="http://openweathermap.org/img/wn/${data.weather.icon}@2x.png" alt="${data.weather.description}">` : ''}
+                </div>`;
+            weatherDetails.textContent = `${data.weather.description} • Humidity: ${data.weather.humidity}% • Wind: ${data.weather.wind_speed} m/s`;
+        } else {
+            weatherDiv.textContent = data.weather?.message || 'Weather not available';
+            weatherDetails.textContent = '';
+        }
+    
+        // FESTIVALS: display ALL nearby festivals (global) and find city-specific (route) ones for intensity
+        const fromCity = fromParsed.city;
+        const toCity = toParsed.city;
+    
+        const globalFestivals = detectAnyFestivals(formData.departure_date); // array
+        const cityFestivals = detectCityFestivals(fromCity, toCity, formData.departure_date); // array
+    
+        // Build festival display (Option B: multi)
+        const festivalDiv = document.getElementById('festivalInfo');
+        if (globalFestivals.length) {
+            festivalDiv.innerHTML = globalFestivals.map(f => {
+                const daysText = f.days_away === 0 ? 'Today!' : (f.days_away > 0 ? `in ${f.days_away} days` : `${Math.abs(f.days_away)} days ago`);
+                return `<div><strong class="text-[#D4A574]">${f.festival_name.replace(/_/g,' ')}</strong> <span class="text-sm text-gray-600">(${daysText})</span></div>`;
+            }).join('');
+        } else {
+            festivalDiv.textContent = 'No festivals nearby';
+        }
+    
+        // Determine event_intensity:
+        // - If any city-specific festival exists for route -> use highest city-specific intensity
+        // - Else if global festivals exist -> use max(global base intensity * NON_CITY_MULTIPLIER)
+        // - Else -> 0.05 baseline
+        const NON_CITY_MULTIPLIER = 0.6;
+        let event_intensity = 0.05; // default small bump
+        if (cityFestivals.length) {
+            // choose highest intensity among city festivals
+            let intensities = cityFestivals.map(cf => (festivalIntensity[cf.festival_name] || 0.65));
+            event_intensity = Math.max(...intensities);
+        } else if (globalFestivals.length) {
+            const globalInts = globalFestivals.map(gf => (festivalIntensity[gf.festival_name] || 0.65) * NON_CITY_MULTIPLIER);
+            event_intensity = Math.max(...globalInts);
+        }
+    
+        // -------------------------
+        // Feature calculations (same names you want)
+        // -------------------------
+        const base_price = parseFloat(formData.base_price) || 0;
+        const competitor_price = parseFloat(formData.competitor_price) || 0;
+        const days_to_departure = data.days_left;
+        const month = date.getMonth() + 1;
+    
+        const price_gap = +(competitor_price - base_price).toFixed(2);
+    
+        const route_factor = 1.0;
+        const google_trends_score = +(60 + 8 * Math.sin((2 * Math.PI * month) / 12 + 0.3 * route_factor)).toFixed(2);
+        const social_sentiment = +((google_trends_score - 50) / 200).toFixed(4);
+        const fuel_price_index = 1.0;
+        const macro_demand_index = +(1.0 + 0.12 * Math.sin((2 * Math.PI * month) / 12 + 0.8)).toFixed(3);
+    
+        const routeKey = `${fromParsed.code}-${toParsed.code}`;
+        const normalizedRoute = routeKey;
+        const isRouteSupported = validRoutes.includes(routeKey);
+        const base_cong = routeCongestionBase[normalizedRoute] || 0.35;
+        const days_factor = Math.max(0, Math.min(1, 1 - (days_to_departure / 60)));
+        const airport_congestion = +(base_cong + days_factor * 0.12).toFixed(3);
+    
+        // weather_risk: zero if >5 days or weather not available; else city-weighted seasonal
+        let weather_risk = 0;
+        if (days_to_departure <= 5 && data.weather && data.weather.available) {
+            const sens = Math.max(cityWeatherSensitivity[fromCity.toLowerCase()] || 0.4, cityWeatherSensitivity[toCity.toLowerCase()] || 0.4);
+            if ([6,7,8,9].includes(month)) weather_risk = +(0.6 * sens).toFixed(3);
+            else if ([12,1].includes(month)) weather_risk = +(0.35 * sens).toFixed(3);
+            else weather_risk = +(0.15 * sens).toFixed(3);
+        } else {
+            weather_risk = 0;
+        }
+    
+        const holiday_flag = cityFestivals.length ? 1 : 0;
+    
+        const routeElasticityMap = {
+            "DEL-BOM": 1.2, "DEL-BLR": 1.15, "BOM-MAA": 1.18, "CCU-DEL": 1.25, "HYD-BOM": 1.1,
+            "BLR-CCU": 1.2, "DEL-GOA": 1.3, "GOA-MAA": 1.25, "BLR-HYD": 1.15, "DEL-PNQ": 1.35
+        };
+        const true_price_elasticity = routeElasticityMap[normalizedRoute] || 1.25;
+    
+        let base_demand_strength = 60 + Math.round((macro_demand_index - 1) * 100);
+        base_demand_strength += Math.round(event_intensity * 20);
+    
+        // display object
+        const featurePayload = {
+            days_to_departure,
+            base_price: +base_price.toFixed(2),
+            competitor_price: +competitor_price.toFixed(2),
+            price_gap,
+            event_intensity: +event_intensity.toFixed(3),
+            google_trends_score,
+            social_sentiment,
+            fuel_price_index,
+            macro_demand_index,
+            airport_congestion,
+            weather_risk,
+            holiday_flag,
+            true_price_elasticity,
+            base_demand_strength,
+            route: routeKey
+        };
+    
+        if (isRouteSupported) {
+            lastComputedPayload = featurePayload;
+            sessionStorage.setItem(STORAGE_KEYS.features, JSON.stringify(featurePayload));
+            sessionStorage.removeItem(STORAGE_KEYS.results);
+        } else {
+            lastComputedPayload = null;
+            sessionStorage.removeItem(STORAGE_KEYS.features);
+            sessionStorage.removeItem(STORAGE_KEYS.results);
+        }
+    
+        // ensure container exists
+        let calcDiv = document.getElementById("calculatedFeatures");
+        if (!calcDiv) {
+            calcDiv = document.createElement("div");
+            calcDiv.id = "calculatedFeatures";
+            calcDiv.className = "mt-8 bg-[#FAF9F6] p-8 rounded-lg border border-[#D4A574]/20";
+            flightInfoDiv.appendChild(calcDiv);
+        }
+    
+        // build 3-col grid
+        calcDiv.innerHTML = `
+            <h3 class="text-2xl font-serif font-semibold text-black mb-6">Computed Pricing Features</h3>
+            <div class="grid md:grid-cols-3 gap-6 text-gray-800">
+                <div><strong>Days to Departure:</strong> ${featurePayload.days_to_departure}</div>
+                <div><strong>Base Price:</strong> ${featurePayload.base_price}</div>
+                <div><strong>Competitor Price:</strong> ${featurePayload.competitor_price}</div>
+    
+                <div><strong>Price Gap:</strong> ${featurePayload.price_gap}</div>
+                <div><strong>Event Intensity:</strong> ${featurePayload.event_intensity}</div>
+                <div><strong>Google Trends Score:</strong> ${featurePayload.google_trends_score}</div>
+    
+                <div><strong>Social Sentiment:</strong> ${featurePayload.social_sentiment}</div>
+                <div><strong>Fuel Price Index:</strong> ${featurePayload.fuel_price_index}</div>
+                <div><strong>Macro Demand Index:</strong> ${featurePayload.macro_demand_index}</div>
+    
+                <div><strong>Airport Congestion:</strong> ${featurePayload.airport_congestion}</div>
+                <div><strong>Weather Risk:</strong> ${featurePayload.weather_risk}</div>
+                <div><strong>Holiday Flag:</strong> ${featurePayload.holiday_flag}</div>
+    
+                <div><strong>True Price Elasticity:</strong> ${featurePayload.true_price_elasticity}</div>
+                <div><strong>Base Demand Strength:</strong> ${featurePayload.base_demand_strength}</div>
+                <div><strong>Route:</strong> ${routeDisplay}</div>
+            </div>
+        `;
+    
+        // -----------------------------
+        // Short user-friendly explanations + Proceed button (if not present)
+        // -----------------------------
+        let explainDiv = document.getElementById("featureExplanation");
+        if (!explainDiv) {
+            explainDiv = document.createElement("div");
+            explainDiv.id = "featureExplanation";
+            explainDiv.className = "mt-6 bg-white p-6 rounded-lg border border-gray-200";
+            flightInfoDiv.appendChild(explainDiv);
+        }
+    
+        const explanations = {
+            price_gap: "Shows how competitor price compares to yours. Positive means competitor is higher.",
+            event_intensity: "How strongly nearby festivals are expected to increase demand.",
+            google_trends_score: "Online search interest for the route this month.",
+            social_sentiment: "Public buzz or interest based on trends.",
+            fuel_price_index: "Indicator of fuel cost pressure that can raise fares.",
+            macro_demand_index: "Seasonal travel demand level for this month.",
+            airport_congestion: "How busy the route's airports are getting near departure.",
+            weather_risk: "Chance of weather-related delays (higher in monsoon/winter for certain cities).",
+            holiday_flag: "1 means a city-specific festival is active for this route date.",
+            true_price_elasticity: "How sensitive travelers on this route are to price changes.",
+            base_demand_strength: "Baseline demand level adjusted by season and festivals."
+        };
+    
+        explainDiv.innerHTML = `
+            <h3 class="text-2xl font-serif font-semibold text-black mb-3">Quick Explanations</h3>
+            <div class="grid md:grid-cols-2 gap-4">
+                ${Object.entries(explanations).map(([k,v]) => `
+                    <div class="p-3 bg-[#FAF9F6] rounded border border-[#D4A574]/20">
+                        <strong>${k.replace(/_/g," ")}:</strong><br>
+                        <span class="text-sm">${v}</span>
+                    </div>
+                `).join('')}
+            </div>
+        `;
+    
+        // proceed button
+        let proceedBtn = document.getElementById("proceedBtn");
+        if (!proceedBtn) {
+            proceedBtn = document.createElement("button");
+            proceedBtn.id = "proceedBtn";
+            proceedBtn.className = "mt-6 px-8 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition font-semibold";
+            proceedBtn.innerText = "Proceed to Generate Price";
+            flightInfoDiv.appendChild(proceedBtn);
+        }
+    
+        let routeWarning = document.getElementById("routeWarning");
+        if (!routeWarning) {
+            routeWarning = document.createElement("div");
+            routeWarning.id = "routeWarning";
+            routeWarning.className = "mt-4 hidden p-4 rounded-lg border";
+            flightInfoDiv.appendChild(routeWarning);
+        }
+        if (!isRouteSupported) {
+            routeWarning.classList.remove("hidden");
+            routeWarning.classList.add("bg-yellow-50","border-yellow-200","text-yellow-900");
+            routeWarning.innerHTML = `
+                <strong>Route not supported:</strong> ${routeDisplay}.
+                Supported routes: <span class="font-semibold">${validRoutes.join(', ')}</span>.
+            `;
+        } else {
+            routeWarning.classList.add("hidden");
+        }
+
+        proceedBtn.replaceWith(proceedBtn.cloneNode(true));
+        const freshProceedBtn = document.getElementById("proceedBtn");
+        freshProceedBtn.textContent = isRouteSupported ? "Proceed to Generate Price" : "Route Not Supported";
+        freshProceedBtn.disabled = !isRouteSupported;
+        freshProceedBtn.classList.toggle("opacity-60", !isRouteSupported);
+        freshProceedBtn.classList.toggle("cursor-not-allowed", !isRouteSupported);
+        if (isRouteSupported) {
+            freshProceedBtn.addEventListener('click', handleProceedClick);
+        }
+    
+        // scroll into view
+        flightInfoDiv.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    
+    async function handleProceedClick(e) {
+        const btn = e.currentTarget;
+        const payload = lastComputedPayload || JSON.parse(sessionStorage.getItem(STORAGE_KEYS.features) || '{}');
+        if (!payload || !payload.route) {
+            alert('Please generate flight information first.');
+            return;
+        }
+    
+        const originalText = btn.textContent;
+        btn.textContent = 'Generating...';
+        btn.disabled = true;
+    
+        try {
+            sessionStorage.setItem(STORAGE_KEYS.features, JSON.stringify(payload));
+            const response = await fetch('/api/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json();
+            if (!response.ok) {
+                const errorDetail = result.details ? `${result.error}: ${result.details}` : (result.error || 'Failed to generate pricing');
+                throw new Error(errorDetail);
+            }
+            sessionStorage.setItem(STORAGE_KEYS.results, JSON.stringify(result));
+            window.location.href = '/results';
+        } catch (err) {
+            alert(`Unable to generate price: ${err.message}`);
+        } finally {
+            btn.textContent = originalText;
+            btn.disabled = false;
+        }
+    }
+    </script>
+    
+    
+{% endblock %}
+

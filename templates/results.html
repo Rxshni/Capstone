@@ -1,0 +1,208 @@
+{% extends "base.html" %}
+
+{% block title %}Results - Airline Dynamic Pricing Engine{% endblock %}
+
+{% block content %}
+<nav class="bg-white border-b border-[#D4A574]/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <div class="text-2xl font-serif font-semibold text-black">AirPricing</div>
+            <div class="flex items-center space-x-4">
+                <span class="text-gray-700 text-sm">{{ user_name }}</span>
+                <a href="{{ url_for('dashboard') }}" class="px-4 py-2 text-gray-700 hover:text-[#D4A574] transition text-sm">Dashboard</a>
+                <a href="{{ url_for('logout') }}" class="px-4 py-2 text-gray-700 hover:text-[#D4A574] transition text-sm">Logout</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<div class="min-h-screen bg-[#FAF9F6] py-12" id="resultsShell">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="bg-white rounded-lg shadow-lg p-10 border border-[#D4A574]/20 mb-8">
+            <h1 class="text-4xl font-serif font-semibold text-black mb-3">Pricing Results</h1>
+            <p class="text-lg text-gray-700">These insights use the features you generated on the dashboard.</p>
+        </div>
+
+        <div id="resultsError" class="hidden bg-red-50 border border-red-200 text-red-700 rounded-lg p-4 mb-6"></div>
+
+        <div id="resultsContainer" class="hidden space-y-8">
+            <div class="grid md:grid-cols-3 gap-6">
+                <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                    <div class="text-sm text-gray-600 mb-2">Predicted Price</div>
+                    <div id="predictedPrice" class="text-4xl font-serif font-semibold text-black">-</div>
+                </div>
+                <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                    <div class="text-sm text-gray-600 mb-2">Predicted Demand</div>
+                    <div id="predictedDemand" class="text-4xl font-serif font-semibold text-black">-</div>
+                </div>
+                <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                    <div class="text-sm text-gray-600 mb-2">Predicted Revenue</div>
+                    <div id="predictedRevenue" class="text-4xl font-serif font-semibold text-black">-</div>
+                </div>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                    <div class="text-sm text-gray-600 mb-2">Best Price (Revenue Curve)</div>
+                    <div id="bestPrice" class="text-3xl font-serif font-semibold text-black">-</div>
+                    <div class="text-sm text-gray-500 mt-2">Best Revenue: <span id="bestRevenue">-</span></div>
+                </div>
+                <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                    <div class="text-sm text-gray-600 mb-2">Route + Days</div>
+                    <div id="routeSummary" class="text-xl font-semibold text-black">-</div>
+                    <div class="text-sm text-gray-500 mt-2">Days to departure: <span id="daysToDeparture">-</span></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                <h2 class="text-2xl font-serif font-semibold mb-4">Price vs Revenue</h2>
+                <canvas id="priceRevenueChart" height="140"></canvas>
+            </div>
+
+            <div class="bg-white rounded-lg border border-[#D4A574]/20 p-6">
+                <h2 class="text-2xl font-serif font-semibold mb-4">Price vs Demand</h2>
+                <canvas id="priceDemandChart" height="140"></canvas>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+                <button id="backToDashboard" class="px-8 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition font-semibold">
+                    Back to Dashboard
+                </button>
+                <button id="recalculateBtn" class="px-8 py-3 bg-white border border-[#D4A574] text-black rounded-lg hover:bg-[#D4A574]/10 transition font-semibold">
+                    Recalculate with same inputs
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const raw = sessionStorage.getItem('pricingResults');
+    if (!raw) {
+        window.location.href = '/dashboard';
+        return;
+    }
+
+    const data = JSON.parse(raw);
+    const predict = data?.predict_xgb || {};
+    const revenue = data?.revenue_curve || {};
+    const features = data?.features || {};
+
+    const setText = (id, value) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = value;
+    };
+
+    const fmtCurrency = (val) => {
+        if (val === undefined || val === null || Number.isNaN(val)) return '-';
+        return `₹${Number(val).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+    };
+
+    const fmtNumber = (val) => {
+        if (val === undefined || val === null || Number.isNaN(val)) return '-';
+        return Number(val).toLocaleString('en-IN');
+    };
+
+    setText('predictedPrice', fmtCurrency(predict.predicted_price));
+    setText('predictedDemand', fmtNumber(predict.predicted_demand));
+    setText('predictedRevenue', fmtCurrency(predict.predicted_revenue));
+    setText('bestPrice', fmtCurrency(revenue.best_price));
+    setText('bestRevenue', fmtCurrency(revenue.best_revenue));
+    setText('routeSummary', features.route || '-');
+    setText('daysToDeparture', fmtNumber(features.days_to_departure));
+
+    const prices = revenue.prices || revenue.arrays?.prices || [];
+    const revenues = revenue.revenues || revenue.arrays?.revenues || [];
+    const demands = revenue.demands || revenue.arrays?.demands || [];
+    const bestPrice = Number(revenue.best_price);
+    const bestIdx = prices.findIndex(p => Number(p) === bestPrice);
+
+    const chartOptions = (label, xUnit) => ({
+        responsive: true,
+        interaction: { mode: 'index', intersect: false },
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { title: { display: true, text: xUnit } },
+            y: { title: { display: true, text: label } }
+        }
+    });
+
+    const buildHighlightDataset = (values) => {
+        if (bestIdx < 0) return [];
+        return [{
+            label: 'Best Price',
+            data: values,
+            borderColor: '#D4A574',
+            backgroundColor: '#D4A574',
+            pointRadius: (ctx) => ctx.dataIndex === bestIdx ? 6 : 0,
+            pointHoverRadius: (ctx) => ctx.dataIndex === bestIdx ? 8 : 0,
+            borderWidth: 0,
+            showLine: false
+        }];
+    };
+
+    const ctxRevenue = document.getElementById('priceRevenueChart');
+    if (ctxRevenue && prices.length && revenues.length) {
+        const datasets = [{
+            label: 'Revenue',
+            data: revenues,
+            borderColor: '#D4A574',
+            backgroundColor: 'rgba(212, 165, 116, 0.15)',
+            tension: 0.3,
+            pointRadius: 0
+        }];
+        datasets.push(...buildHighlightDataset(revenues));
+
+        new Chart(ctxRevenue, {
+            type: 'line',
+            data: {
+                labels: prices,
+                datasets
+            },
+            options: chartOptions('Revenue', 'Price')
+        });
+    }
+
+    const ctxDemand = document.getElementById('priceDemandChart');
+    if (ctxDemand && prices.length && demands.length) {
+        const datasets = [{
+            label: 'Demand',
+            data: demands,
+            borderColor: '#0f172a',
+            backgroundColor: 'rgba(15, 23, 42, 0.1)',
+            tension: 0.3,
+            pointRadius: 0
+        }];
+        datasets.push(...buildHighlightDataset(demands));
+
+        new Chart(ctxDemand, {
+            type: 'line',
+            data: {
+                labels: prices,
+                datasets
+            },
+            options: chartOptions('Demand', 'Price')
+        });
+    }
+
+    document.getElementById('backToDashboard')?.addEventListener('click', () => {
+        window.location.href = '/dashboard';
+    });
+
+    document.getElementById('recalculateBtn')?.addEventListener('click', () => {
+        const payload = sessionStorage.getItem('pricingPayload');
+        if (payload) {
+            sessionStorage.setItem('pricingResults', raw);
+        }
+        window.location.href = '/dashboard';
+    });
+
+    document.getElementById('resultsContainer').classList.remove('hidden');
+});
+</script>
+{% endblock %}
+

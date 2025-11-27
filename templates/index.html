@@ -1,0 +1,680 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Airline Dynamic Pricing Engine{% endblock %}
+
+{% block extra_css %}
+<style>
+    .typewriter {
+        border-right: 2px solid #000;
+        animation: blink 0.75s step-end infinite;
+    }
+    @keyframes blink {
+        from, to { border-color: transparent; }
+        50% { border-color: #000; }
+    }
+    
+    /* Aura elements - subtle gradients */
+    .aura-gradient {
+        background: radial-gradient(circle at 20% 50%, rgba(212, 165, 116, 0.08) 0%, transparent 50%),
+                    radial-gradient(circle at 80% 80%, rgba(212, 165, 116, 0.06) 0%, transparent 50%),
+                    radial-gradient(circle at 40% 20%, rgba(212, 165, 116, 0.05) 0%, transparent 50%);
+    }
+    
+    .aura-glow {
+        position: relative;
+    }
+    
+    .aura-glow::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        width: 120%;
+        height: 120%;
+        background: radial-gradient(circle, rgba(212, 165, 116, 0.1) 0%, transparent 70%);
+        z-index: -1;
+        opacity: 0;
+        transition: opacity 0.3s ease;
+    }
+    
+    .aura-glow:hover::before {
+        opacity: 1;
+    }
+    
+    /* Curved navbar */
+    .curved-nav {
+        border-radius: 0 0 2rem 2rem;
+    }
+    
+    /* Carousel styles */
+    .carousel-section {
+        padding: 6rem 0;
+        background: #FAF9F6;
+    }
+    
+    .carousel-container {
+        position: relative;
+        overflow: hidden;
+        height: 600px;
+        max-width: 1200px;
+        margin: 0 auto;
+        border-radius: 1.5rem;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.1);
+    }
+    
+    .carousel-slide {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        opacity: 0;
+        transition: opacity 1s ease-in-out, transform 1s ease-in-out;
+        transform: translateX(100%);
+    }
+    
+    .carousel-slide.active {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    
+    .carousel-slide.prev {
+        transform: translateX(-100%);
+    }
+    
+    .carousel-content {
+        position: absolute;
+        top: 50%;
+        right: 5%;
+        transform: translateY(-50%);
+        z-index: 10;
+        max-width: 480px;
+        width: calc(100% - 40px);
+        background: rgba(250, 249, 246, 0.98);
+        backdrop-filter: blur(10px);
+        padding: 3.5rem;
+        border-radius: 1.5rem;
+        border: 1px solid rgba(212, 165, 116, 0.2);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        opacity: 0;
+        transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+        margin-right: 2rem;
+    }
+    
+    @media (max-width: 768px) {
+        .carousel-content {
+            right: 2.5%;
+            max-width: 95%;
+            padding: 2.5rem;
+            margin-right: 0;
+        }
+    }
+    
+    .carousel-content.visible {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+    }
+    
+    .carousel-content:not(.visible) {
+        transform: translateY(-50%) translateX(50px);
+        opacity: 0;
+    }
+    
+    .carousel-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: brightness(0.7);
+    }
+    
+    .carousel-indicators {
+        position: absolute;
+        bottom: 2rem;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 1rem;
+        z-index: 20;
+    }
+    
+    .carousel-indicator {
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .carousel-indicator.active {
+        background: white;
+        width: 32px;
+        border-radius: 6px;
+    }
+    
+    /* Progress bar for auto-advance */
+    .carousel-progress {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.3);
+        width: 100%;
+        z-index: 25;
+    }
+    
+    .carousel-progress-bar {
+        height: 100%;
+        background: white;
+        width: 0%;
+        transition: width 0.1s linear;
+    }
+    
+    /* Feature cards matching carousel */
+    .feature-cards-section {
+        padding: 6rem 0;
+        background: white;
+    }
+    
+    .feature-card {
+        background: #FAF9F6;
+        border: 1px solid rgba(212, 165, 116, 0.1);
+        border-radius: 1rem;
+        padding: 2.5rem;
+        transition: all 0.3s ease;
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    
+    .feature-card.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .feature-card.active {
+        border-color: rgba(212, 165, 116, 0.4);
+        box-shadow: 0 10px 30px rgba(212, 165, 116, 0.15);
+        transform: translateY(-5px);
+    }
+    
+    .feature-card-image {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+        border-radius: 0.75rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    /* Enhanced scroll effects */
+    .slide-up {
+        opacity: 0;
+        transform: translateY(50px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+    
+    .slide-up.visible {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    
+    .slide-left {
+        opacity: 0;
+        transform: translateX(-50px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+    
+    .slide-left.visible {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    
+    .slide-right {
+        opacity: 0;
+        transform: translateX(50px);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+    
+    .slide-right.visible {
+        opacity: 1;
+        transform: translateX(0);
+    }
+    
+    .scale-in {
+        opacity: 0;
+        transform: scale(0.9);
+        transition: opacity 0.8s ease-out, transform 0.8s ease-out;
+    }
+    
+    .scale-in.visible {
+        opacity: 1;
+        transform: scale(1);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Navigation -->
+<nav class="fixed top-0 w-full bg-[#FAF9F6]/95 backdrop-blur-sm z-50 border-b border-[#D4A574]/10 curved-nav">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+            <div class="text-2xl font-serif font-semibold text-black">AirPricing</div>
+            <div class="flex items-center space-x-8">
+                <a href="#features" class="text-black hover:text-[#D4A574] transition text-sm">Products</a>
+                <a href="#pricing" class="text-black hover:text-[#D4A574] transition text-sm">Pricing</a>
+                <a href="#docs" class="text-black hover:text-[#D4A574] transition text-sm">Docs</a>
+                <a href="{{ url_for('login') }}" class="px-4 py-2 bg-black text-white rounded-lg hover:bg-[#D4A574] transition text-sm">Log in</a>
+            </div>
+        </div>
+    </div>
+</nav>
+
+<!-- Hero Section -->
+<section class="min-h-screen flex items-center justify-center aura-gradient pt-16 relative overflow-hidden">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+        <h1 class="text-5xl md:text-7xl font-serif font-semibold text-black mb-6 leading-tight">
+            <span id="typewriter" class="typewriter"></span>
+        </h1>
+        <p class="text-lg md:text-xl text-gray-700 mb-10 fade-in max-w-2xl mx-auto font-light">
+            Streamline your pricing strategy with seamless automation for every flight route, tailored by AirPricing.
+        </p>
+        <div class="fade-in">
+            <a href="{{ url_for('signup') }}" class="inline-block px-8 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition text-base font-medium aura-glow">Start for free</a>
+        </div>
+    </div>
+</section>
+
+<!-- Carousel Section -->
+<section class="carousel-section slide-up">
+    <div class="carousel-container relative bg-black">
+        <!-- Slide 1 -->
+        <div class="carousel-slide active" data-slide="0">
+            <img src="/static/images/carousel1.jpg" alt="Real-Time Price Optimization" class="carousel-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div style="display:none; width:100%; height:100%; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);"></div>
+            <div class="carousel-content">
+                <h2 class="text-4xl font-serif font-semibold text-black mb-4">Real-Time Price Optimization</h2>
+                <p class="text-lg text-gray-700 mb-6 leading-relaxed">Automatically adjust flight prices based on demand, competition, and market conditions to maximize revenue.</p>
+                <a href="{{ url_for('signup') }}" class="inline-block px-6 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition">Learn More</a>
+            </div>
+        </div>
+        
+        <!-- Slide 2 -->
+        <div class="carousel-slide" data-slide="1">
+            <img src="/static/images/carousel2.jpg" alt="Advanced Analytics Dashboard" class="carousel-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div style="display:none; width:100%; height:100%; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);"></div>
+            <div class="carousel-content">
+                <h2 class="text-4xl font-serif font-semibold text-black mb-4">Advanced Analytics Dashboard</h2>
+                <p class="text-lg text-gray-700 mb-6 leading-relaxed">Gain deep insights into passenger behavior, booking patterns, and revenue performance with comprehensive analytics.</p>
+                <a href="{{ url_for('signup') }}" class="inline-block px-6 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition">Explore Features</a>
+            </div>
+        </div>
+        
+        <!-- Slide 3 -->
+        <div class="carousel-slide" data-slide="2">
+            <img src="/static/images/carousel3.jpg" alt="AI-Powered Demand Forecasting" class="carousel-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div style="display:none; width:100%; height:100%; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);"></div>
+            <div class="carousel-content">
+                <h2 class="text-4xl font-serif font-semibold text-black mb-4">AI-Powered Demand Forecasting</h2>
+                <p class="text-lg text-gray-700 mb-6 leading-relaxed">Predict future demand with machine learning algorithms that analyze historical data and market trends.</p>
+                <a href="{{ url_for('signup') }}" class="inline-block px-6 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition">Get Started</a>
+            </div>
+        </div>
+        
+        <!-- Slide 4 -->
+        <div class="carousel-slide" data-slide="3">
+            <img src="/static/images/carousel4.jpg" alt="Revenue Management Suite" class="carousel-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <div style="display:none; width:100%; height:100%; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);"></div>
+            <div class="carousel-content">
+                <h2 class="text-4xl font-serif font-semibold text-black mb-4">Revenue Management Suite</h2>
+                <p class="text-lg text-gray-700 mb-6 leading-relaxed">Comprehensive tools to manage pricing strategies, monitor performance, and optimize revenue across all routes.</p>
+                <a href="{{ url_for('signup') }}" class="inline-block px-6 py-3 bg-black text-white rounded-lg hover:bg-[#D4A574] transition">View Pricing</a>
+            </div>
+        </div>
+        
+        <!-- Progress Bar -->
+        <div class="carousel-progress">
+            <div class="carousel-progress-bar" id="carouselProgress"></div>
+        </div>
+        
+        <!-- Carousel Indicators -->
+        <div class="carousel-indicators">
+            <div class="carousel-indicator active" data-slide="0"></div>
+            <div class="carousel-indicator" data-slide="1"></div>
+            <div class="carousel-indicator" data-slide="2"></div>
+            <div class="carousel-indicator" data-slide="3"></div>
+        </div>
+    </div>
+</section>
+
+<!-- Feature Cards Section (Matching Carousel) -->
+<section class="feature-cards-section slide-up">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="grid md:grid-cols-4 gap-6">
+            <!-- Card 1: Real-Time Price Optimization -->
+            <div class="feature-card" data-card="0">
+                <img src="/static/images/carousel1.jpg" alt="Real-Time Price Optimization" class="feature-card-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <div style="display:none; width:100%; height:200px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 0.75rem; margin-bottom: 1.5rem;"></div>
+                <h3 class="text-xl font-serif font-semibold text-black mb-3">Real-Time Price Optimization</h3>
+                <p class="text-gray-700 text-sm leading-relaxed">Automatically adjust flight prices based on demand, competition, and market conditions.</p>
+            </div>
+            
+            <!-- Card 2: Advanced Analytics Dashboard -->
+            <div class="feature-card" data-card="1">
+                <img src="/static/images/carousel2.jpg" alt="Advanced Analytics Dashboard" class="feature-card-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <div style="display:none; width:100%; height:200px; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); border-radius: 0.75rem; margin-bottom: 1.5rem;"></div>
+                <h3 class="text-xl font-serif font-semibold text-black mb-3">Advanced Analytics Dashboard</h3>
+                <p class="text-gray-700 text-sm leading-relaxed">Gain deep insights into passenger behavior and revenue performance.</p>
+            </div>
+            
+            <!-- Card 3: AI-Powered Demand Forecasting -->
+            <div class="feature-card" data-card="2">
+                <img src="/static/images/carousel3.jpg" alt="AI-Powered Demand Forecasting" class="feature-card-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <div style="display:none; width:100%; height:200px; background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%); border-radius: 0.75rem; margin-bottom: 1.5rem;"></div>
+                <h3 class="text-xl font-serif font-semibold text-black mb-3">AI-Powered Demand Forecasting</h3>
+                <p class="text-gray-700 text-sm leading-relaxed">Predict future demand with machine learning algorithms.</p>
+            </div>
+            
+            <!-- Card 4: Revenue Management Suite -->
+            <div class="feature-card" data-card="3">
+                <img src="/static/images/carousel4.jpg" alt="Revenue Management Suite" class="feature-card-image" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                <div style="display:none; width:100%; height:200px; background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%); border-radius: 0.75rem; margin-bottom: 1.5rem;"></div>
+                <h3 class="text-xl font-serif font-semibold text-black mb-3">Revenue Management Suite</h3>
+                <p class="text-gray-700 text-sm leading-relaxed">Comprehensive tools to manage pricing strategies and optimize revenue.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section id="features" class="py-24 bg-[#FAF9F6] slide-up">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-4xl font-serif font-semibold text-center text-black mb-16 slide-up">How We Help Airlines</h2>
+        <div class="grid md:grid-cols-3 gap-12">
+            <div class="bg-white p-10 rounded-lg border border-[#D4A574]/10 slide-up aura-glow">
+                <h3 class="text-2xl font-serif font-semibold text-black mb-4">Demand Forecasting</h3>
+                <p class="text-gray-700 leading-relaxed">Predict passenger demand with AI-powered analytics to optimize seat pricing in real-time.</p>
+            </div>
+            
+            <div class="bg-white p-10 rounded-lg border border-[#D4A574]/10 slide-up aura-glow" style="transition-delay: 0.1s">
+                <h3 class="text-2xl font-serif font-semibold text-black mb-4">Revenue Optimization</h3>
+                <p class="text-gray-700 leading-relaxed">Maximize revenue per flight by adjusting prices based on demand, seasonality, and market conditions.</p>
+            </div>
+            
+            <div class="bg-white p-10 rounded-lg border border-[#D4A574]/10 slide-up aura-glow" style="transition-delay: 0.2s">
+                <h3 class="text-2xl font-serif font-semibold text-black mb-4">Real-Time Updates</h3>
+                <p class="text-gray-700 leading-relaxed">Automatically adjust prices as booking patterns change, ensuring optimal revenue at all times.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Benefits Section -->
+<section class="py-24 aura-gradient slide-up">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="space-y-20">
+            <div class="flex flex-col md:flex-row items-center gap-12 slide-up">
+                <div class="flex-1 slide-left">
+                    <h3 class="text-3xl md:text-4xl font-serif font-semibold text-black mb-6">Increase Revenue by up to 15%</h3>
+                    <p class="text-lg text-gray-700 leading-relaxed">Our dynamic pricing engine helps airlines maximize revenue by adjusting prices based on real-time demand signals and market conditions.</p>
+                </div>
+                <div class="flex-1 bg-white/80 backdrop-blur-sm p-10 rounded-lg border border-[#D4A574]/10 aura-glow slide-right scale-in">
+                    <div class="text-6xl font-serif font-semibold text-[#D4A574] mb-2">+15%</div>
+                    <p class="text-gray-600">Average Revenue Increase</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-col md:flex-row-reverse items-center gap-12 slide-up">
+                <div class="flex-1 slide-right">
+                    <h3 class="text-3xl md:text-4xl font-serif font-semibold text-black mb-6">Better Demand Management</h3>
+                    <p class="text-lg text-gray-700 leading-relaxed">Understand passenger behavior patterns and optimize seat inventory to reduce empty seats and increase load factors.</p>
+                </div>
+                <div class="flex-1 bg-white/80 backdrop-blur-sm p-10 rounded-lg border border-[#D4A574]/10 aura-glow slide-left scale-in">
+                    <div class="text-6xl font-serif font-semibold text-[#D4A574] mb-2">95%</div>
+                    <p class="text-gray-600">Load Factor Optimization</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-col md:flex-row items-center gap-12 slide-up">
+                <div class="flex-1 slide-left">
+                    <h3 class="text-3xl md:text-4xl font-serif font-semibold text-black mb-6">Competitive Advantage</h3>
+                    <p class="text-lg text-gray-700 leading-relaxed">Stay ahead of competitors with intelligent pricing strategies that respond instantly to market changes and booking trends.</p>
+                </div>
+                <div class="flex-1 bg-white/80 backdrop-blur-sm p-10 rounded-lg border border-[#D4A574]/10 aura-glow slide-right scale-in">
+                    <div class="text-6xl font-serif font-semibold text-[#D4A574] mb-2">24/7</div>
+                    <p class="text-gray-600">Automated Monitoring</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+<section id="pricing" class="py-24 bg-black text-white slide-up">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center scale-in">
+        <h2 class="text-4xl md:text-5xl font-serif font-semibold mb-6">Ready to Transform Your Pricing Strategy?</h2>
+        <p class="text-xl text-gray-300 mb-10 font-light">Join leading airlines using dynamic pricing to maximize revenue</p>
+        <a href="{{ url_for('signup') }}" class="inline-block px-8 py-4 bg-white text-black rounded-lg hover:bg-[#D4A574] transition text-base font-medium">Start for free</a>
+    </div>
+</section>
+
+<!-- Docs Section -->
+<section id="docs" class="py-24 bg-[#FAF9F6] slide-up">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <h2 class="text-4xl font-serif font-semibold text-center text-black mb-16 slide-up">Data Visualization Intelligence Dashboard</h2>
+        <div class="grid md:grid-cols-2 gap-8">
+            <div class="bg-white/80 backdrop-blur-sm p-10 rounded-lg border border-[#D4A574]/10 aura-glow slide-left">
+                <h3 class="text-2xl font-serif font-semibold text-black mb-4">Real-Time Analytics</h3>
+                <p class="text-gray-700 leading-relaxed">Monitor pricing performance, demand patterns, and revenue metrics through intuitive visualizations.</p>
+            </div>
+            <div class="bg-white/80 backdrop-blur-sm p-10 rounded-lg border border-[#D4A574]/10 aura-glow slide-right">
+                <h3 class="text-2xl font-serif font-semibold text-black mb-4">Custom Reports</h3>
+                <p class="text-gray-700 leading-relaxed">Generate detailed reports tailored to your airline's specific needs and KPIs.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="bg-[#FAF9F6] border-t border-[#D4A574]/20 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-600">
+        <p>&copy; 2024 AirPricing. All rights reserved.</p>
+    </div>
+</footer>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Typewriter effect
+    const texts = [
+        "Effortless dynamic pricing for airlines by AirPricing",
+        "Maximize revenue with intelligent automation",
+        "Optimize demand with real-time pricing",
+        "Transform your airline's pricing strategy"
+    ];
+    let textIndex = 0;
+    let charIndex = 0;
+    let isDeleting = false;
+    const typewriterElement = document.getElementById('typewriter');
+    
+    function typeWriter() {
+        const currentText = texts[textIndex];
+        
+        if (isDeleting) {
+            typewriterElement.textContent = currentText.substring(0, charIndex - 1);
+            charIndex--;
+        } else {
+            typewriterElement.textContent = currentText.substring(0, charIndex + 1);
+            charIndex++;
+        }
+        
+        let typeSpeed = isDeleting ? 50 : 100;
+        
+        if (!isDeleting && charIndex === currentText.length) {
+            typeSpeed = 2000; // Pause at end
+            isDeleting = true;
+        } else if (isDeleting && charIndex === 0) {
+            isDeleting = false;
+            textIndex = (textIndex + 1) % texts.length;
+        }
+        
+        setTimeout(typeWriter, typeSpeed);
+    }
+    
+    // Start typewriter when page loads
+    window.addEventListener('load', () => {
+        setTimeout(typeWriter, 500);
+    });
+    
+    // Scroll animations
+    const observerOptions = {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    };
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('.fade-in').forEach(el => {
+        observer.observe(el);
+    });
+    
+    // Enhanced scroll animations for all animation classes
+    const allAnimatedElements = document.querySelectorAll('.fade-in, .slide-up, .slide-left, .slide-right, .scale-in, .feature-card');
+    allAnimatedElements.forEach(el => {
+        observer.observe(el);
+    });
+    
+    // Carousel functionality with progress bar
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.carousel-slide');
+    const indicators = document.querySelectorAll('.carousel-indicator');
+    const featureCards = document.querySelectorAll('.feature-card');
+    const progressBar = document.getElementById('carouselProgress');
+    const totalSlides = slides.length;
+    const slideDuration = 5000; // 5 seconds per slide
+    let progressInterval;
+    let carouselInterval;
+    
+    function resetProgress() {
+        if (progressBar) {
+            progressBar.style.width = '0%';
+        }
+    }
+    
+    function startProgress() {
+        resetProgress();
+        let progress = 0;
+        const increment = 100 / (slideDuration / 50); // Update every 50ms
+        
+        progressInterval = setInterval(() => {
+            progress += increment;
+            if (progressBar) {
+                progressBar.style.width = progress + '%';
+            }
+            if (progress >= 100) {
+                clearInterval(progressInterval);
+            }
+        }, 50);
+    }
+    
+    function showSlide(index) {
+        // Remove active class from all slides and cards
+        slides.forEach((slide, i) => {
+            slide.classList.remove('active', 'prev');
+            if (i < index) {
+                slide.classList.add('prev');
+            }
+        });
+        
+        featureCards.forEach((card, i) => {
+            card.classList.remove('active');
+            if (i === index) {
+                card.classList.add('active');
+            }
+        });
+        
+        // Add active class to current slide
+        slides[index].classList.add('active');
+        
+        // Update indicators
+        indicators.forEach((indicator, i) => {
+            indicator.classList.toggle('active', i === index);
+        });
+        
+        // Animate content - slide in from right
+        const content = slides[index].querySelector('.carousel-content');
+        if (content) {
+            content.classList.remove('visible');
+            // Reset position
+            content.style.transform = 'translateY(-50%) translateX(50px)';
+            content.style.opacity = '0';
+            // Animate in
+            setTimeout(() => {
+                content.style.transition = 'opacity 0.6s ease-in-out, transform 0.6s ease-in-out';
+                content.style.transform = 'translateY(-50%) translateX(0)';
+                content.style.opacity = '1';
+                content.classList.add('visible');
+            }, 100);
+        }
+        
+        // Restart progress bar
+        clearInterval(progressInterval);
+        startProgress();
+    }
+    
+    function nextSlide() {
+        currentSlide = (currentSlide + 1) % totalSlides;
+        showSlide(currentSlide);
+    }
+    
+    function goToSlide(index) {
+        currentSlide = index;
+        showSlide(currentSlide);
+        // Restart auto-advance
+        clearInterval(carouselInterval);
+        carouselInterval = setInterval(nextSlide, slideDuration);
+    }
+    
+    function startCarousel() {
+        // Auto-advance carousel
+        carouselInterval = setInterval(nextSlide, slideDuration);
+        startProgress();
+    }
+    
+    // Pause on hover
+    const carouselContainer = document.querySelector('.carousel-container');
+    if (carouselContainer) {
+        carouselContainer.addEventListener('mouseenter', () => {
+            clearInterval(carouselInterval);
+            clearInterval(progressInterval);
+        });
+        
+        carouselContainer.addEventListener('mouseleave', () => {
+            startCarousel();
+        });
+    }
+    
+    // Indicator click handlers
+    indicators.forEach((indicator, index) => {
+        indicator.addEventListener('click', () => {
+            goToSlide(index);
+        });
+    });
+    
+    // Initialize carousel - show first slide content immediately
+    window.addEventListener('load', () => {
+        const firstContent = slides[0].querySelector('.carousel-content');
+        if (firstContent) {
+            firstContent.classList.add('visible');
+            firstContent.style.opacity = '1';
+            firstContent.style.transform = 'translateY(-50%) translateX(0)';
+        }
+        showSlide(0);
+        startCarousel();
+    });
+</script>
+{% endblock %}
+
