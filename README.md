@@ -1,85 +1,116 @@
-# Airline Dynamic Pricing Engine
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Airline Dynamic Pricing Project</title>
+</head>
+<body>
 
-A Flask-based web application for airline companies to manage dynamic pricing strategies.
+  <h1>Airline Dynamic Pricing using Machine Learning</h1>
 
-## Features
+  <p>
+    This project presents a comparative analysis of machine learning and deep learning models 
+    (XGBoost, LSTM, and Transformer) for predicting optimal airline ticket prices 
+    based on demand, competition, and external factors.
+  </p>
 
-- Clean, aesthetic design with beige, white, and black themes
-- Typewriter effect on hero section
-- Scroll animations for content reveal
-- User authentication (login/signup)
-- Dashboard for logged-in users
-- PostgreSQL database integration with Neon
+  <hr>
 
-## Setup
+  <h2>Project Objective</h2>
+  <p>
+    To develop a dynamic pricing system that predicts optimal airline ticket prices 
+    by leveraging historical data, demand signals, and market conditions.
+  </p>
 
-1. Install dependencies:
-```bash
-pip install -r requirements.txt
-```
+  <h2>Dataset</h2>
+  <ul>
+    <li>Synthetic dataset simulating real-world airline pricing</li>
+    <li>Includes 60-day booking window per flight</li>
+    <li>Features include demand, competition, seasonality, and risk factors</li>
+  </ul>
 
-2. Create a `.env` file in the root directory:
-```
-DATABASE_URL=your-neon-database-url-here
-SECRET_KEY=your-secret-key-here
-OPENWEATHER_API_KEY=your-openweather-api-key-here (optional, for weather forecasts)
-```
+  <h3>Key Features</h3>
+  <ul>
+    <li>Days to departure</li>
+    <li>Base price & competitor price</li>
+    <li>Event intensity & holiday indicators</li>
+    <li>Google trends & social sentiment</li>
+    <li>Weather risk & airport congestion</li>
+    <li>Price elasticity & demand strength</li>
+  </ul>
 
-**Note:** To get weather forecasts, sign up for a free API key at [OpenWeatherMap](https://openweathermap.org/api). The weather feature will work without it but will show a message that the API key is not configured.
+  <h2>Models Used</h2>
+  <ul>
+    <li><b>XGBoost</b> – Gradient boosting model</li>
+    <li><b>LSTM</b> – Time-series deep learning model</li>
+    <li><b>Transformer</b> – Attention-based sequence model</li>
+  </ul>
 
-3. Run the application:
-```bash
-python app.py
-```
+  <h2>Methodology</h2>
+  <ol>
+    <li>Data generation and preprocessing</li>
+    <li>Feature engineering and encoding</li>
+    <li>Train-validation-test split</li>
+    <li>Hyperparameter tuning using Optuna</li>
+    <li>Model training and evaluation</li>
+  </ol>
 
-4. Open your browser and navigate to `http://localhost:5000`
+  <h2>📈 Evaluation Metrics</h2>
+  <ul>
+    <li>RMSE (Root Mean Squared Error)</li>
+    <li>MSE (Mean Squared Error)</li>
+    <li>R² Score</li>
+  </ul>
 
-## Database Setup
+  <h2>Results</h2>
+  <p>
+    XGBoost outperformed LSTM and Transformer models with the highest accuracy 
+    and lowest prediction error, demonstrating strong capability in handling 
+    structured tabular data.
+  </p>
 
-### Automatic Initialization
-The application will automatically attempt to create the necessary tables when you run `python app.py`.
+  <h2>Tech Stack</h2>
+  <ul>
+    <li>Python</li>
+    <li>Pandas, NumPy</li>
+    <li>Scikit-learn</li>
+    <li>XGBoost</li>
+    <li>TensorFlow / PyTorch</li>
+    <li>Optuna</li>
+  </ul>
 
-### Manual Initialization
-If the table wasn't created automatically, you can initialize it manually in two ways:
+  <h2>How to Run</h2>
+  <ol>
+    <li>Clone the repository</li>
+    <li>Install dependencies</li>
+    <li>Run the dataset generation script</li>
+    <li>Train models using provided notebooks/scripts</li>
+  </ol>
 
-**Option 1: Using the initialization script**
-```bash
-python init_database.py
-```
+  <h2>Conclusion</h2>
+  <p>
+    The project demonstrates that tree-based models like XGBoost can outperform 
+    deep learning models for structured pricing datasets, while LSTM and Transformer 
+    capture temporal patterns effectively.
+  </p>
 
-**Option 2: Using the web route**
-1. Start the Flask application: `python app.py`
-2. Visit `http://localhost:5000/init-db` in your browser
+  <hr>
 
-### Database URL Format
-Make sure your `.env` file has the DATABASE_URL in the correct format:
-```
-DATABASE_URL=postgresql://username:password@host:port/database
-```
+  <h2>⚠️ Note on Notebook Rendering</h2>
+<p>
+Some Jupyter notebooks may show an <b>"Invalid Notebook"</b> error on GitHub preview 
+due to metadata issues (commonly related to widget states). This does not affect 
+the actual code or functionality.
+</p>
+<p>
+If you encounter this issue:
+</p>
+<ul>
+  <li>Download the notebook and open it in Google Colab or Jupyter Notebook</li>
+  <li>Or use the "Open in Colab" option for proper rendering</li>
+</ul>
 
-For Neon databases, the URL typically looks like:
-```
-DATABASE_URL=postgresql://user:password@ep-xxx-xxx.us-east-2.aws.neon.tech/dbname?sslmode=require
-```
+  <p>⭐ If you found this useful, consider giving it a star!</p>
 
-### Verify Table Creation
-After initialization, you should see a message confirming the `users` table was created. If you see an error, check:
-1. Your `.env` file exists and has the correct DATABASE_URL
-2. Your database is accessible
-3. Your database credentials are correct
-
-## Project Structure
-
-```
-Airlines/
-├── app.py              # Main Flask application
-├── requirements.txt    # Python dependencies
-├── templates/          # HTML templates
-│   ├── base.html
-│   ├── index.html
-│   ├── login.html
-│   ├── signup.html
-│   └── dashboard.html
-└── README.md
-```
-
+</body>
+</html>
