@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Airline Dynamic Pricing Project</title>
+ 
 </head>
 <body>
 
